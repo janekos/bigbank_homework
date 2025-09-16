@@ -9,15 +9,11 @@ declare global {
     turn: number;
   }
 
-  interface Message {
+  interface Ad {
     adId: string;
     message: string;
     reward: string;
     expiresIn: number;
-  }
-
-  interface MessagesResponse {
-    messages: Message[];
   }
 
   interface SolveResponse {
@@ -40,10 +36,6 @@ declare global {
     id: string;
     name: string;
     cost: number;
-  }
-
-  interface ShopResponse {
-    items: ShopItem[];
   }
 
   interface PurchaseResponse {
