@@ -12,8 +12,12 @@ declare global {
   interface Ad {
     adId: string;
     message: string;
-    reward: string;
+    reward: number;
     expiresIn: number;
+    probability: string;
+    probabilityValue: number;
+    viability: number;
+    reputationDirection: number[]
   }
 
   interface SolveResponse {
