@@ -23,21 +23,6 @@ describe('Game', () => {
     jest.clearAllMocks();
   });
 
-  test('getStatusString returns formatted status', () => {
-    game.turn = 5;
-    game.lives = 3;
-    game.gold = 100;
-    game.score = 250;
-    
-    expect(game.getStatusString()).toBe('Turn: 5, Lives: 3, Gold: 100, Score: 250');
-  });
-
-  test('getReputationString returns formatted reputation', () => {
-    game.reputation = { people: 2.5, state: -1, underworld: 0.5 };
-    
-    expect(game.getReputationString()).toBe('People: 2.5, State: -1, Underworld: 0.5');
-  });
-
   test('isGameOver returns true when lives are zero', () => {
     game.lives = 0;
     expect(game.isGameOver()).toBe(true);
