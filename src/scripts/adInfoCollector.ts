@@ -1,21 +1,6 @@
 import api from '../api';
 import { messagePatterns } from '../utils/adProcessor';
 
-/*
-probabilities
-
-"Sure thing"
-"Piece of cake"
-"Walk in the park"
-"Quite likely"
-"Hmmm...."
-"Gamble"
-"Risky"
-"Playing with fire"
-"Rather detrimental"
-"Suicide mission"
-*/
-
 async function collectAdInfo(): Promise<void> {
   const probabilitySet = new Set<string>();
   const messageSet = new Set<string>();

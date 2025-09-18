@@ -6,6 +6,8 @@ To run this app just use `npm install`, `npm run build` and `npm run start`.
 
 You can adjust some settings in .env file, to try to get a higher score. Current setup should give you around 2000 points on average.
 
+For the most part you can ignore Scripts folder. It contains some helper scripts I used to collect ad data and analyze it.
+
 ### Possible Improvements
 - I haven't fully utilized ad's popularity aspect. Some ads raise some popularity types and others lower them. This could be used to create a more dynamic ad selection strategy.
 - Investigate if ad messages can possibly match them with shop items to create combos for extra points.
