@@ -1,9 +1,7 @@
 ﻿import { Game } from './Game';
 
 async function main() {
-  const game = new Game();
-  await game.start();
-  
+  const game = await new Game().start();
   let iterations = 0;
 
   while (!game.isGameOver()) {

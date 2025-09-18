@@ -14,10 +14,12 @@ export class Game {
 
   private prevMessage: string = '';
 
-  async start() {
+  async start() : Promise<Game> {
     const gameState = await api.startGame();
     this.gameId = gameState.gameId;
     this.updateState(gameState);
+
+    return this;
   }
 
   async nextMove(): Promise<void> {

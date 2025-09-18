@@ -9,7 +9,6 @@ export default {
     maxRetries: parseInt(process.env.API_MAX_RETRIES || '3')
   },
   game: {
-    minSafeProbabilityRank: parseInt(process.env.MIN_SAFE_PROBABILITY_RANK || '7'),
     hpPotionLivesThreshold: parseInt(process.env.HP_POTION_LIVES_THRESHOLD || '3'),
     useReputationDirectionSort: process.env.USE_REPUTATION_DIRECTION_SORT === 'true',
     useViabilitySort: process.env.USE_VIABILITY_SORT === 'true',
