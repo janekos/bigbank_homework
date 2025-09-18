@@ -12,6 +12,7 @@ declare global {
   interface Ad {
     adId: string;
     message: string;
+    encrypted: number;
     reward: number;
     expiresIn: number;
     probability: string;

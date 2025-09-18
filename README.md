@@ -1,0 +1,13 @@
+## BigBank Homework
+
+This TypeScript implementation for a coding assignment at BigBank. Its a game involves managing ads, shop items, and player state to get the highest score possible.
+
+To run this app just use `npm install`, `npm run build` and `npm run start`.
+
+You can adjust some settings in .env file, to try to get a higher score. Current setup should give you around 2000 points on average.
+
+### Possible Improvements
+- I haven't fully utilized ad's popularity aspect. Some ads raise some popularity types and others lower them. This could be used to create a more dynamic ad selection strategy.
+- Investigate if ad messages can possibly match them with shop items to create combos for extra points.
+- Ad viability calculation could be improved. Currently I just multiplied bunch of factors together. A more sophisticated approach could yield better results.
+- Possible shop items sort improvements.

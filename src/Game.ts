@@ -1,5 +1,6 @@
 import api from './api';
-import { messagePatternKeys, messagePatterns, probabilityRanks } from './utils/ads';
+import { messagePatternKeys, messagePatterns, normalizeAds, sortAds } from './utils/adProcessor';
+import { sortShopItems } from './utils/shopProcessor';
 
 export class Game {
   public gameId: string = '';
@@ -20,16 +21,14 @@ export class Game {
   }
 
   async nextMove(): Promise<void> {
-    const [reputation, arrangedShopItems] = await Promise.all([
+    const [reputation, rawShopItems] = await Promise.all([
       api.investigateReputation(this.gameId),
       api.getShop(this.gameId),
     ]);
 
     if (!!this.prevMessage) {
-      const patternKey = messagePatternKeys.find(p => messagePatterns[p].test(this.prevMessage));
-      if (!patternKey)
-        throw new Error(`Unknown ad message pattern: ${this.prevMessage}`);
-
+      const patternKey = messagePatternKeys.find(p => messagePatterns[p].test(this.prevMessage)) || 'unknown';
+      
       Object.keys(reputation).forEach(key => {
         if (reputation[key as keyof Reputation] !== this.reputation[key as keyof Reputation]) 
           console.log(`- Rep ${patternKey} changed ${key}: ${this.reputation[key as keyof Reputation]} -> ${reputation[key as keyof Reputation]}. Message: "${this.prevMessage}"`);
@@ -37,86 +36,43 @@ export class Game {
     }
 
     this.reputation = reputation;
-    const shopItems = this.arrangeShopItems(arrangedShopItems);
-    
+    const shopItems = sortShopItems(rawShopItems, this.lives);
+
     // try to buy something first
-    if (shopItems.length > 0 && this.gold >= shopItems[0].cost) {
-      this.updateState(await api.buyItem(this.gameId, shopItems[0].id));
-      console.log(`- Bought item: ${shopItems[0].name} for ${shopItems[0].cost} gold.`);
-      this.prevMessage = '';
-      return;
+    for (const item of shopItems) {
+      if (this.gold >= item.cost) {
+        const purchaseResult = await api.buyItem(this.gameId, item.id);
+        // api can return null if request fails, which allows to try next item
+        if (purchaseResult === null)
+          continue;
+
+        this.updateState(purchaseResult);
+        console.log(`- Bought item: ${item.name} for ${item.cost} gold.`);
+        this.prevMessage = '';
+        return;
+      }
+
+      // we only want to buy the first arranged item whose operation doesnt fail
+      break;
     }
 
     const partialAds = await api.getAds(this.gameId);
-    const ads = this.arrangeAds(partialAds);
+    const ads = sortAds(normalizeAds(partialAds));
 
-    if (ads.length > 0) {
-      const result = await api.solveAd(this.gameId, ads[0].adId);
+    for (const ad of ads) {
+      const result = await api.solveAd(this.gameId, ad.adId);
+      // again, api can return null if request fails, allowing to try next ad
+      if (result === null)
+        continue;
+
       this.updateState(result);
-      console.log('- Tried to solve ad. Result:', result.success ? 'Success' : 'Failure', ' | Message:', ads[0].message);
-      this.prevMessage = ads[0].message;
+      console.log('- Tried to solve ad. Result:', result.success ? 'Success' : 'Failure', '| Probability: ', ad.probabilityValue, '| Message:', ad.message);
+      this.prevMessage = ad.message;
 
       return;
     }
 
-    throw new Error('No ads or shop items available. Can\'t proceed.');
-  }
-
-  private arrangeAds(ads: Ad[]): Ad[] {
-    return ads
-      .map((ad: Ad) => ({
-        ...ad,
-        probabilityValue: probabilityRanks[ad.probability],
-        // viability tries to rank ads by probability, reward and urgency
-        viability: (probabilityRanks[ad.probability] / 1.1) * ad.reward * (1 / ad.expiresIn),
-        reputationDirection: this.getReputationDirection(ad.message)
-      }))
-      .sort((a: Ad, b: Ad) => {
-        const aPos = a.reputationDirection.filter(v => v > 0).length;
-        const bPos = b.reputationDirection.filter(v => v > 0).length;
-        if (aPos !== bPos) return aPos - bPos;
-
-        return b.viability - a.viability;
-      });
-  }
-
-  private arrangeShopItems(items: ShopItem[]): ShopItem[] {
-    if (this.lives < 5) {
-      const hpItemIndex = items.findIndex(item => item.id === 'hpot');
-      if (hpItemIndex !== -1) {
-        const [hpItem] = items.splice(hpItemIndex, 1);
-        return [hpItem, ...items.sort((a, b) => b.cost - a.cost)];
-      }
-    }
-    return items.sort((a: ShopItem, b: ShopItem) => b.cost - a.cost);
-  }
-
-  private getReputationDirection(message: string): number[] {
-    // simple array mapping for easier sorting
-    // { people: 1, state: 0, underworld: 0 }
-    // [1, 0, 0]
-
-    switch (messagePatternKeys.find(p => messagePatterns[p].test(message))) {
-      case 'create':
-      case 'escort':
-        return [1, 0, 0];
-      case 'stealAndShare':
-        return [1, -1, 0];
-      case 'help':
-      case 'steal':
-      case 'rescue':
-      default:
-        return [0, 0, 0];
-    }
-  }
-
-  private updateState(state: Partial<GameState | SolveResponse | PurchaseResponse>): void {
-    if ('turn' in state && state.turn !== undefined) this.turn = state.turn;
-    if ('lives' in state && state.lives !== undefined) this.lives = state.lives;
-    if ('gold' in state && state.gold !== undefined) this.gold = state.gold;
-    if ('score' in state && state.score !== undefined) this.score = state.score;
-    if ('level' in state && state.level !== undefined) this.level = state.level;
-    if ('highScore' in state && state.highScore !== undefined) this.highScore = state.highScore;
+    throw new Error('No ads or shop items available or could be used. Can\'t proceed.');
   }
 
   public getStatusString(): string {
@@ -129,5 +85,14 @@ export class Game {
 
   public isGameOver(): boolean {
     return this.lives <= 0;
+  }
+
+  private updateState(state: Partial<GameState | SolveResponse | PurchaseResponse>): void {
+    if ('turn' in state && state.turn !== undefined) this.turn = state.turn;
+    if ('lives' in state && state.lives !== undefined) this.lives = state.lives;
+    if ('gold' in state && state.gold !== undefined) this.gold = state.gold;
+    if ('score' in state && state.score !== undefined) this.score = state.score;
+    if ('level' in state && state.level !== undefined) this.level = state.level;
+    if ('highScore' in state && state.highScore !== undefined) this.highScore = state.highScore;
   }
 }

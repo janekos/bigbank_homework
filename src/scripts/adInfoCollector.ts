@@ -1,5 +1,5 @@
 import api from '../api';
-import { messagePatterns } from '../utils/ads';
+import { messagePatterns } from '../utils/adProcessor';
 
 /*
 probabilities
@@ -30,6 +30,12 @@ async function collectAdInfo(): Promise<void> {
 
       const ads = await api.getAds(gameState.gameId);
       ads.forEach(ad => {
+        if (ad.encrypted == 1) {
+          ad.probability = atob(ad.probability);
+          ad.adId = atob(ad.adId);
+          ad.message = atob(ad.message);
+        }
+
         if (false && ad.probability) 
           probabilitySet.add(ad.probability);
 
